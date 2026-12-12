@@ -1,0 +1,9 @@
+data/logs/*
+!data/logs/.gitkeep
+data/malware/
+.env
+__pycache__/
+*.pyc
+venv/
+reports/*.md
+!reports/.gitkeep

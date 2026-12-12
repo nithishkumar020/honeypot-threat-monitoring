@@ -1,0 +1,61 @@
+# Detection rules applied by scripts/analyze.py
+# Each rule maps to a MITRE ATT&CK technique.
+rules:
+  - id: HP-001
+    name: SSH brute force
+    type: threshold
+    event: cowrie.login.failed
+    group_by: src_ip
+    threshold: 5
+    window_seconds: 300
+    severity: medium
+    mitre: { id: T1110, name: Brute Force, tactic: Credential Access }
+
+  - id: HP-002
+    name: Successful login to honeypot
+    type: match
+    event: cowrie.login.success
+    severity: high
+    mitre: { id: T1078, name: Valid Accounts, tactic: Initial Access }
+
+  - id: HP-003
+    name: Ingress tool transfer (download payload)
+    type: command_regex
+    pattern: '(wget|curl|tftp|ftpget)\s'
+    severity: high
+    mitre: { id: T1105, name: Ingress Tool Transfer, tactic: Command and Control }
+
+  - id: HP-004
+    name: Crypto-miner indicators
+    type: command_regex
+    pattern: '(xmrig|minerd|stratum\+tcp|cpuminer|nicehash)'
+    severity: high
+    mitre: { id: T1496, name: Resource Hijacking, tactic: Impact }
+
+  - id: HP-005
+    name: System / network discovery
+    type: command_regex
+    pattern: '(uname\s|whoami|/proc/cpuinfo|lscpu|ifconfig|ip\s+a|cat\s+/etc/passwd|free\s+-m)'
+    severity: low
+    mitre: { id: T1082, name: System Information Discovery, tactic: Discovery }
+
+  - id: HP-006
+    name: SSH key persistence
+    type: command_regex
+    pattern: '(authorized_keys|\.ssh/)'
+    severity: high
+    mitre: { id: T1098.004, name: SSH Authorized Keys, tactic: Persistence }
+
+  - id: HP-007
+    name: Cron / startup persistence
+    type: command_regex
+    pattern: '(crontab|/etc/cron|rc\.local|systemctl\s+enable)'
+    severity: high
+    mitre: { id: T1053.003, name: Cron, tactic: Persistence }
+
+  - id: HP-008
+    name: Defense evasion (history / log clearing)
+    type: command_regex
+    pattern: '(history\s+-c|unset\s+HISTFILE|rm\s+-rf?\s+/var/log|chattr)'
+    severity: medium
+    mitre: { id: T1070, name: Indicator Removal, tactic: Defense Evasion }

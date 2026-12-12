@@ -1,0 +1,59 @@
+services:
+  cowrie:
+    image: cowrie/cowrie:latest
+    container_name: cowrie
+    restart: unless-stopped
+    ports:
+      - "${HONEYPOT_SSH_PORT:-2222}:2222"
+      - "${HONEYPOT_TELNET_PORT:-2223}:2223"
+    volumes:
+      - ./data/logs:/cowrie/cowrie-git/var/log/cowrie
+    networks: [honeynet]
+    # Honeypot gets no access to the monitoring stack
+    read_only: false
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  opensearch:
+    image: opensearchproject/opensearch:2.11.1
+    container_name: opensearch
+    environment:
+      - discovery.type=single-node
+      - DISABLE_SECURITY_PLUGIN=true      # lab only, bound to localhost below
+      - "OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m"
+    ulimits:
+      memlock: { soft: -1, hard: -1 }
+    ports:
+      - "127.0.0.1:9200:9200"
+    volumes:
+      - os-data:/usr/share/opensearch/data
+    networks: [monitornet]
+
+  dashboards:
+    image: opensearchproject/opensearch-dashboards:2.11.1
+    container_name: dashboards
+    environment:
+      - OPENSEARCH_HOSTS=["http://opensearch:9200"]
+      - DISABLE_SECURITY_DASHBOARDS_PLUGIN=true
+    ports:
+      - "127.0.0.1:5601:5601"
+    depends_on: [opensearch]
+    networks: [monitornet]
+
+  fluent-bit:
+    image: fluent/fluent-bit:2.2.2
+    container_name: fluent-bit
+    restart: unless-stopped
+    volumes:
+      - ./configs/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
+      - ./configs/parsers.conf:/fluent-bit/etc/parsers.conf:ro
+      - ./data/logs:/logs:ro
+    depends_on: [opensearch]
+    networks: [monitornet]
+
+networks:
+  honeynet: {}
+  monitornet: {}
+
+volumes:
+  os-data: {}
